@@ -1,4 +1,4 @@
-import type { Page, Query, TsAppSpec } from "./tsAppSpec.js";
+import type { Action, Page, Query, TsAppSpec } from "./tsAppSpec.js";
 
 export function app(input: Omit<TsAppSpec, "kind">): TsAppSpec {
   return { kind: "app", ...input };
@@ -16,4 +16,11 @@ export function query(
   config?: Pick<Query, "entities" | "auth">,
 ): Query {
   return { kind: "query", fn, ...config };
+}
+
+export function action(
+  fn: Action["fn"],
+  config?: Pick<Action, "entities" | "auth">,
+): Action {
+  return { kind: "action", fn, ...config };
 }

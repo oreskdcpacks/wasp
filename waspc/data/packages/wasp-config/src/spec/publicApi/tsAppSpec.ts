@@ -7,7 +7,7 @@ export type TsAppSpec = {
   parts: Part[];
 };
 
-export type Part = Page | Query;
+export type Part = Page | Query | Action;
 
 export type Page = {
   kind: "page";
@@ -17,6 +17,13 @@ export type Page = {
 
 export type Query = {
   kind: "query";
+  fn: ExtImport;
+  entities?: string[];
+  auth?: boolean;
+};
+
+export type Action = {
+  kind: "action";
   fn: ExtImport;
   entities?: string[];
   auth?: boolean;
