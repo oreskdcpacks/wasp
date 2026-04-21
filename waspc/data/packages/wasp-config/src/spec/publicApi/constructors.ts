@@ -1,4 +1,4 @@
-import type { Action, Page, Query, TsAppSpec } from "./tsAppSpec.js";
+import type { Action, Page, Query, Route, TsAppSpec } from "./tsAppSpec.js";
 
 export function app(input: Omit<TsAppSpec, "kind">): TsAppSpec {
   return { kind: "app", ...input };
@@ -9,6 +9,10 @@ export function page(
   config?: Pick<Page, "authRequired">,
 ): Page {
   return { kind: "page", component, ...config };
+}
+
+export function route(path: Route["path"], page: Route["page"]): Route {
+  return { kind: "route", path, page };
 }
 
 export function query(

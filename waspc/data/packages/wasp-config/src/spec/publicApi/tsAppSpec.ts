@@ -7,12 +7,18 @@ export type TsAppSpec = {
   parts: Part[];
 };
 
-export type Part = Page | Query | Action;
+export type Part = Page | Route | Query | Action;
 
 export type Page = {
   kind: "page";
   component: ExtImport;
   authRequired?: boolean;
+};
+
+export type Route = {
+  kind: "route";
+  path: string;
+  page: Page | ExtImport;
 };
 
 export type Query = {
