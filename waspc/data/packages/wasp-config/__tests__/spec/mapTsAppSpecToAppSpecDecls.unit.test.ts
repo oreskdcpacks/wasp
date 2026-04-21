@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import * as AppSpec from "../../src/appSpec.js";
 import {
+  dedupePageDecls,
   deriveExtImportName,
+  deriveRouteName,
   makeRefParser,
   mapAction,
   mapExtImport,
@@ -56,6 +58,66 @@ describe("mapRoute", () => {
 
     expect(result.page).toStrictEqual(mapPage(expectedPage));
   }
+});
+
+describe("deriveRouteName", () => {
+  const cases: ReadonlyArray<readonly [string, string]> = [
+    ["/", "RootRoute"],
+    ["", "RootRoute"],
+    ["/about", "AboutRoute"],
+    ["/foo/bar", "FooBarRoute"],
+    ["/users/:id", "UsersIdRoute"],
+    ["/users/:userId/posts/:postId", "UsersUserIdPostsPostIdRoute"],
+    ["/sign-up", "SignUpRoute"],
+    ["/password-reset/:token", "PasswordResetTokenRoute"],
+  ];
+
+  test.each(cases)("derives %s → %s", (path, expected) => {
+    expect(deriveRouteName(path)).toBe(expected);
+  });
+});
+
+describe("dedupePageDecls", () => {
+  const homePage: AppSpec.GetDeclForType<"Page"> = {
+    declType: "Page",
+    declName: "HomePage",
+    declValue: {
+      component: { kind: "default", name: "HomePage", path: "@src/Home" },
+      authRequired: undefined,
+    },
+  };
+  const homePageAuth: AppSpec.GetDeclForType<"Page"> = {
+    ...homePage,
+    declValue: { ...homePage.declValue, authRequired: true },
+  };
+  const aboutPage: AppSpec.GetDeclForType<"Page"> = {
+    declType: "Page",
+    declName: "AboutPage",
+    declValue: {
+      component: { kind: "named", name: "AboutPage", path: "@src/About" },
+      authRequired: undefined,
+    },
+  };
+
+  test("returns distinct decls unchanged", () => {
+    expect(dedupePageDecls([homePage, aboutPage])).toStrictEqual([
+      homePage,
+      aboutPage,
+    ]);
+  });
+
+  test("collapses duplicate decls with matching configs into one", () => {
+    expect(dedupePageDecls([homePage, aboutPage, homePage])).toStrictEqual([
+      homePage,
+      aboutPage,
+    ]);
+  });
+
+  test("throws when decls share a name but differ in config", () => {
+    expect(() => dedupePageDecls([homePage, homePageAuth])).toThrow(
+      /Conflicting configs for page "HomePage"/,
+    );
+  });
 });
 
 describe("mapExtImport", () => {

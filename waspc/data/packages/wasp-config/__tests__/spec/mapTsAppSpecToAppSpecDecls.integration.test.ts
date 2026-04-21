@@ -55,7 +55,7 @@ describe("mapTsAppSpecToAppSpecDecls", () => {
       },
       {
         declType: "Route",
-        declName: "AboutPageRoute",
+        declName: "AboutRoute",
         declValue: {
           path: "/about",
           to: { name: "AboutPage", declType: "Page" },
@@ -77,9 +77,42 @@ describe("mapTsAppSpecToAppSpecDecls", () => {
     expect(decls).toEqual(expected);
   });
 
-  // TODO: dedup pages referenced multiple times in parts → one Page decl.
-  // TODO: two pages deriving the same name with different configs → throw.
+  test("dedups a page referenced both explicitly and via a route shorthand", () => {
+    const aboutPage = page({ import: "AboutPage", from: "@src/About" });
+    const spec = app({
+      name: "TodoApp",
+      wasp: { version: "^0.16.3" },
+      title: "Todo",
+      parts: [aboutPage, route("/about", aboutPage)],
+    });
+
+    const decls = mapTsAppSpecToAppSpecDecls(spec, []);
+
+    const pageNames = decls
+      .filter((d) => d.declType === "Page")
+      .map((d) => d.declName);
+    expect(pageNames).toEqual(["AboutPage"]);
+  });
+
+  test("throws when the same page name is produced with differing configs", () => {
+    const spec = app({
+      name: "TodoApp",
+      wasp: { version: "^0.16.3" },
+      title: "Todo",
+      parts: [
+        page(
+          { import: "AboutPage", from: "@src/About" },
+          { authRequired: true },
+        ),
+        route("/about", { import: "AboutPage", from: "@src/About" }),
+      ],
+    });
+
+    expect(() => mapTsAppSpecToAppSpecDecls(spec, [])).toThrow(
+      /Conflicting configs for page "AboutPage"/,
+    );
+  });
+
   // TODO: duplicate query name → throw.
-  // TODO: duplicate route name → throw.
-  // TODO: route shorthand page colliding with an explicit page → dedup or throw.
+  // TODO: duplicate route name → throw (distinct paths can still derive the same name).
 });
